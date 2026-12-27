@@ -159,6 +159,11 @@ h1{font:800 27px/1.2 Manrope,sans-serif;letter-spacing:-.035em;margin-bottom:7px
 /* Módulos funcionais SIRA */
 .primary-action,.secondary-btn,.table-btn{border:0;border-radius:9px;padding:10px 14px;font-size:12px;font-weight:700;cursor:pointer}.primary-action{background:var(--navy);color:#fff}.primary-action:hover{background:#1b4568}.secondary-btn,.table-btn{background:#edf3f8;color:#244965}.table-btn{padding:7px 10px}.module-form{background:#f8fbfe;border:1px solid var(--line);border-radius:13px;padding:18px;margin:0 0 18px}.module-form h3{font:700 15px Manrope;margin:0 0 15px}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.module-form textarea{display:block;width:100%;min-height:75px;margin-top:7px;border:1px solid #dce4ec;border-radius:10px;padding:11px;font:inherit;resize:vertical}.form-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.check-field{display:flex;align-items:center;gap:8px;font-size:12px;margin:10px 0 14px}.table-wrap{width:100%;overflow-x:auto}.table-wrap table{width:100%;border-collapse:collapse;font-size:12px;min-width:620px}.table-wrap th,.table-wrap td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}.table-wrap th{color:#718096;font-size:10px;text-transform:uppercase;letter-spacing:.06em;background:#f8fafc}.state{background:#edf4fa;padding:4px 7px;border-radius:20px;font-size:10px}.inline-details{border:1px solid var(--line);border-radius:10px;padding:11px;margin-bottom:15px;font-size:12px}.inline-details summary{cursor:pointer;font-weight:700;color:var(--blue)}.compact-form{display:flex;gap:9px;align-items:end;flex-wrap:wrap;padding-top:12px}.compact-form input,.compact-form select{border:1px solid #dce4ec;border-radius:9px;padding:10px;background:#fff}.report-result{margin-top:20px}.report-result h3{font:700 14px Manrope}.json-result{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f8fb;border-radius:9px;padding:12px;font-size:11px;color:#405267;max-height:300px;overflow:auto}.notice-error{background:#fff1f1;color:#9c3030;border:1px solid #f3d0d0}.module-form .field{margin-bottom:12px}
 @media(max-width:760px){.form-grid{grid-template-columns:1fr}.module-form{padding:14px}.compact-form{align-items:stretch}.compact-form .field{width:100%;margin-bottom:4px}.primary-action,.secondary-btn{min-height:40px}}
+
+.module-form textarea{width:100%;min-height:76px;border:1px solid #d7e0e8;border-radius:10px;padding:10px;font:inherit;resize:vertical}
+#signupResult{font-size:13px;color:#28734b;margin-top:10px}
+#relExports[hidden]{display:none!important}
+@media(max-width:650px){.form-grid{grid-template-columns:1fr!important}.table-wrap{max-width:100%;overflow-x:auto}.module-form{min-width:0}}
 </style>
 </head>
 <body>
@@ -178,6 +183,19 @@ h1{font:800 27px/1.2 Manrope,sans-serif;letter-spacing:-.035em;margin-bottom:7px
         <label class="field">Palavra-passe<input id="senha" type="password" autocomplete="current-password" placeholder="A sua palavra-passe" required></label>
         <button class="primary-btn" id="entrar" type="submit">Entrar no SIRA</button>
       </form>
+      <details class="management" id="registoPublico">
+        <summary>Criar conta no SIRA</summary>
+        <div class="management-body">
+          <p>Crie a sua conta com o seu próprio e-mail e palavra-passe. O acesso ficará pendente até à aprovação do Administrador.</p>
+          <form id="signupForm">
+            <label class="field">E-mail<input id="signupEmail" type="email" autocomplete="email" required></label>
+            <label class="field">Palavra-passe<input id="signupPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+            <label class="field">Confirmar palavra-passe<input id="signupConfirm" type="password" minlength="8" autocomplete="new-password" required></label>
+            <button class="primary-btn" id="signupButton" type="submit">Solicitar criação de conta</button>
+          </form>
+          <p id="signupResult" role="status"></p>
+        </div>
+      </details>
       <p id="aviso" class="error" role="alert"></p>
       <details class="management" id="gestao" hidden>
         <summary>Gestão de contas · Administrador</summary>
@@ -235,15 +253,16 @@ h1{font:800 27px/1.2 Manrope,sans-serif;letter-spacing:-.035em;margin-bottom:7px
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 <script>
 const el = id => document.getElementById(id);
 const menus = {
  administrador:[['Dashboard','dashboard'],['Utilizadores','users'],['Definições','settings']],
- conselheiro:[['Dashboard','dashboard'],['Atividades','calendar'],['Finanças (consulta)','wallet'],['Relatórios','reports'],['Histórico','history']],
- secretario:[['Dashboard','dashboard'],['Atividades','calendar'],['Secretaria','clipboard'],['Totais financeiros','wallet'],['Relatórios','reports']],
- tesoureiro:[['Dashboard','dashboard'],['Receitas e despesas','wallet'],['Contribuintes','users'],['Atividades (consulta)','calendar'],['Relatórios','reports']]
+ conselheiro:[['Dashboard','dashboard'],['Atividades','calendar'],['Finanças (consulta)','wallet'],['Arquivo documental','archive'],['Relatórios','reports'],['Histórico','history']],
+ secretario:[['Dashboard','dashboard'],['Atividades','calendar'],['Secretaria','clipboard'],['Arquivo documental','archive'],['Totais financeiros','wallet'],['Relatórios','reports']],
+ tesoureiro:[['Dashboard','dashboard'],['Receitas e despesas','wallet'],['Contribuintes','users'],['Atividades (consulta)','calendar'],['Arquivo documental','archive'],['Relatórios','reports']]
 };
-const iconSvg={dashboard:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',calendar:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',wallet:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M16 14h2"/>',reports:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6"/>',clipboard:'<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4.5V3h6v1.5M8 10h8M8 14h8M8 18h5"/>',history:'<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L8 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L8 8.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.4 1z"/>'};
+const iconSvg={dashboard:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',calendar:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',wallet:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M16 14h2"/>',reports:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6"/>',clipboard:'<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4.5V3h6v1.5M8 10h8M8 14h8M8 18h5"/>',history:'<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',archive:'<path d="M3 4h18v4H3zM5 8v12h14V8M9 12h6M9 16h6"/>' ,settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L8 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L8 8.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.4 1z"/>'};
 let db=null,perfilAtual=null;
 const hoje=()=>new Date().toISOString().slice(0,10);
 const dataAtual=()=>new Date().toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -343,8 +362,145 @@ function paginaDefinicoes(){el('pageContent').innerHTML=cabecalho('Definições'
 async function chamar(corpo){const {data,error}=await db.functions.invoke('utilizadores',{body:corpo});if(!error)return data;const detalhe=await error.context?.json?.().catch(()=>null);return {erro:detalhe?.erro||detalhe?.message||'Não foi possível contactar a função. Verifique a internet.'};}
 async function listar(){const r=await chamar({acao:'listar'});const linhas=r.erro?[r.erro]:(r.lista||[]).map(c=>c.nome+' ('+c.papel+(c.ativo?')':', inativa)'));el('contas').replaceChildren(...linhas.map(t=>{const li=document.createElement('li');li.textContent=t;return li;}));}
 async function mostrar(){const {data:{session}}=await db.auth.getSession();el('loginView').hidden=!!session;el('appView').hidden=!session;if(!session){perfilAtual=null;return;}const {data:perfil,error}=await db.from('perfis').select('nome,papel,ativo').eq('id',session.user.id).single();if(error||!perfil||!perfil.ativo){await db.auth.signOut();el('loginView').hidden=false;el('appView').hidden=true;el('aviso').textContent='Não foi possível abrir o seu perfil. Fale com o Administrador.';return;}perfilAtual=perfil;el('sideName').textContent=perfil.nome;el('sideRole').textContent=perfil.papel;el('avatar').textContent=(perfil.nome||'S').trim().charAt(0).toUpperCase();el('today').textContent=dataAtual();el('gestao').hidden=perfil.papel!=='administrador';el('pageContent').innerHTML=dashboardMarkup();await preencherDashboard();if(perfil.papel==='administrador')listar();}
-if(!window.supabase){el('aviso').textContent='Sem ligação. Verifique a internet e atualize a página.';el('entrar').disabled=true;}else{db=window.supabase.createClient('https://xzioxmbrhmubnlsoyntz.supabase.co','sb_publishable_GIEyowi4NkXHFxYNTG3uKA_hlBuYPc4');el('formulario').addEventListener('submit',async e=>{e.preventDefault();el('aviso').textContent='';el('entrar').disabled=true;el('entrar').textContent='A entrar…';const {error}=await db.auth.signInWithPassword({email:el('email').value.trim(),password:el('senha').value});el('entrar').disabled=false;el('entrar').textContent='Entrar no SIRA';if(error){el('aviso').textContent='Não foi possível entrar. Confirme o email, a palavra-passe e a internet.';return;}el('senha').value='';await mostrar();});el('nova').addEventListener('submit',async e=>{e.preventDefault();el('criar').disabled=true;el('criar').textContent='A criar…';el('resultado').textContent='';const r=await chamar({acao:'criar',nome:el('nNome').value.trim(),email:el('nEmail').value.trim(),senha:el('nSenha').value,papel:el('nPapel').value});el('criar').disabled=false;el('criar').textContent='Criar conta';el('resultado').textContent=r.erro||'Conta criada.';if(!r.erro){el('nova').reset();listar();}});el('sair').addEventListener('click',async()=>{await db.auth.signOut();document.body.classList.remove('menu-open');await mostrar();});el('menuToggle').addEventListener('click',()=>document.body.classList.toggle('menu-open'));el('overlay').addEventListener('click',()=>document.body.classList.remove('menu-open'));mostrar();}
+if(!window.supabase){el('aviso').textContent='Sem ligação. Verifique a internet e atualize a página.';el('entrar').disabled=true;}else{db=window.supabase.createClient('https://xzioxmbrhmubnlsoyntz.supabase.co','sb_publishable_GIEyowi4NkXHFxYNTG3uKA_hlBuYPc4');el('formulario').addEventListener('submit',async e=>{e.preventDefault();el('aviso').textContent='';el('entrar').disabled=true;el('entrar').textContent='A entrar…';const {error}=await db.auth.signInWithPassword({email:el('email').value.trim(),password:el('senha').value});el('entrar').disabled=false;el('entrar').textContent='Entrar no SIRA';if(error){el('aviso').textContent='Não foi possível entrar. Confirme o email, a palavra-passe e a internet.';return;}el('senha').value='';await mostrar();});el('nova').addEventListener('submit',async e=>{e.preventDefault();el('criar').disabled=true;el('criar').textContent='A criar…';el('resultado').textContent='';const r=await chamar({acao:'criar',nome:el('nNome').value.trim(),email:el('nEmail').value.trim(),senha:el('nSenha').value,papel:el('nPapel').value});el('criar').disabled=false;el('criar').textContent='Criar conta';el('resultado').textContent=r.erro||'Conta criada.';if(!r.erro){el('nova').reset();listar();}});el('sair').addEventListener('click',async()=>{await db.auth.signOut();document.body.classList.remove('menu-open');await mostrar();});el('menuToggle').addEventListener('click',()=>document.body.classList.toggle('menu-open'));el('overlay').addEventListener('click',()=>document.body.classList.remove('menu-open'));}
 
+
+
+// ===== SIRA: módulos integrados adicionais =====
+const _siraBaseDashboard = preencherDashboard;
+async function preencherDashboard(){
+  await _siraBaseDashboard();
+  const area=el('pageContent');
+  if(!area || el('siraCharts')) return;
+  const box=document.createElement('section'); box.id='siraCharts'; box.className='panel';
+  box.innerHTML='<div class="panel-head"><h2>Evolução da organização</h2><small>Indicadores autorizados</small></div><div id="siraChartContent" class="notice">A carregar indicadores…</div>';
+  area.appendChild(box);
+  const rows=[];
+  const a=await db.from('atividades').select('data_atividade,participantes').order('data_atividade',{ascending:false}).limit(500);
+  if(!a.error){
+    const months={}; (a.data||[]).forEach(x=>{const k=String(x.data_atividade||'').slice(0,7);if(k){months[k]??={atividades:0,participantes:0};months[k].atividades++;months[k].participantes+=Number(x.participantes||0);}});
+    Object.entries(months).sort((x,y)=>x[0].localeCompare(y[0])).slice(-6).forEach(([k,v])=>rows.push({k,...v}));
+  }
+  let html='';
+  if(rows.length){const max=Math.max(1,...rows.map(x=>x.participantes));html+='<h3>Participação registada por mês</h3><div style="display:grid;gap:12px">'+rows.map(x=>`<div><div style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(x.k)}</strong><span>${x.participantes} participantes · ${x.atividades} atividades</span></div><div style="height:10px;background:#e8edf2;border-radius:20px;overflow:hidden"><div style="height:100%;width:${Math.max(2,x.participantes/max*100)}%;background:#2878b9;border-radius:20px"></div></div></div>`).join('')+'</div>';}
+  else html='Ainda não existem dados de atividades suficientes para apresentar a evolução.';
+  if(['tesoureiro','conselheiro'].includes(papel())){
+    const mv=await db.from('movimentos').select('data,valor,categoria_id').eq('estado','registado').order('data').limit(1000);
+    const cats=await db.from('categorias').select('id,natureza');
+    if(!mv.error&&!cats.error){const nature=Object.fromEntries(cats.data.map(c=>[c.id,c.natureza]));const totals={};mv.data.forEach(m=>{if(nature[m.categoria_id]==='receita'){const k=String(m.data).slice(0,7);totals[k]=(totals[k]||0)+Number(m.valor||0);}});const vals=Object.entries(totals).sort((a,b)=>a[0].localeCompare(b[0])).slice(-6);if(vals.length){const max=Math.max(1,...vals.map(x=>x[1]));html+='<h3 style="margin-top:20px">Evolução das receitas registadas</h3><div style="display:grid;gap:12px">'+vals.map(([k,v])=>`<div><div style="display:flex;justify-content:space-between"><strong>${esc(k)}</strong><span>${fmtValor(v)}</span></div><div style="height:10px;background:#e8edf2;border-radius:20px;overflow:hidden"><div style="height:100%;width:${Math.max(2,v/max*100)}%;background:#2c8b68"></div></div></div>`).join('')+'</div>';}}}
+  if(['tesoureiro','conselheiro','secretario'].includes(papel())){
+    const ini=new Date(new Date().getFullYear(),0,1).toISOString().slice(0,10); const f=await db.rpc('resumo_financeiro',{p_inicio:ini,p_fim:hoje()});
+    html+='<h3 style="margin-top:20px">Contribuições e resumo financeiro</h3>'+(f.error?'<p>Resumo financeiro indisponível para este período ou perfil.</p>':`<pre class="json-result">${esc(JSON.stringify(f.data,null,2))}</pre>`);
+  }
+  el('siraChartContent').innerHTML=html;
+}
+
+async function abrirPagina(nome,botao){
+  document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('active',b===botao));
+  el('crumb').textContent=nome; document.body.classList.remove('menu-open');
+  if(nome==='Dashboard'){el('pageContent').innerHTML=dashboardMarkup();await preencherDashboard();return;}
+  if(nome.includes('Atividades'))return paginaAtividades(nome);
+  if(nome==='Receitas e despesas'||nome==='Finanças (consulta)'||nome==='Totais financeiros')return paginaMovimentos(nome);
+  if(nome==='Contribuintes')return paginaContribuintes();
+  if(nome==='Secretaria')return paginaSecretaria();
+  if(nome==='Arquivo documental')return paginaArquivo();
+  if(nome==='Relatórios')return paginaRelatorios();
+  if(nome==='Histórico')return paginaHistorico();
+  if(nome==='Utilizadores')return paginaUtilizadores();
+  if(nome==='Definições')return paginaDefinicoes();
+}
+
+async function paginaSecretaria(){
+  const [atas,corr,pres]=await Promise.all([
+    db.from('atas').select('*').order('data_ata',{ascending:false}).limit(200),
+    db.from('correspondencias').select('*').order('data_documento',{ascending:false}).limit(200),
+    db.from('presencas').select('*').order('data_presenca',{ascending:false}).limit(300)
+  ]);
+  el('pageContent').innerHTML=cabecalho('Secretaria','Atas, correspondências e controlo de presenças')+`<section class="panel"><div class="panel-head"><h2>Registos administrativos</h2><small>Dados guardados no Supabase</small></div><div class="form-grid">
+  <form id="ataForm" class="module-form"><h3>Nova ata</h3>${campo('Data','ataData','date',hoje())}${campo('Título','ataTitulo')}${campo('Local','ataLocal','text','',false)}<label class="field">Resumo<textarea id="ataResumo"></textarea></label><label class="field">Conteúdo da ata<textarea id="ataConteudo"></textarea></label><button class="primary-action">Guardar ata</button><p id="ataErr" class="error"></p></form>
+  <form id="corrForm" class="module-form"><h3>Nova correspondência</h3>${campo('Data','corrData','date',hoje())}${selectCampo('Tipo','corrTipo',[['recebida','Recebida'],['enviada','Enviada']])}${campo('Referência','corrRef','text','',false)}${campo('Entidade/remetente/destinatário','corrEnt','text','',false)}${campo('Assunto','corrAssunto')}<label class="field">Descrição<textarea id="corrDesc"></textarea></label><button class="primary-action">Guardar correspondência</button><p id="corrErr" class="error"></p></form>
+  <form id="presForm" class="module-form"><h3>Registar presença</h3>${campo('Data','presData','date',hoje())}${campo('Nome do participante','presNome')}${campo('Contacto (opcional)','presContacto','text','',false)}${selectCampo('Estado','presEstado',[['presente','Presente'],['ausente','Ausente'],['justificado','Justificado']])}${campo('Observação','presObs','text','',false)}<button class="primary-action">Guardar presença</button><p id="presErr" class="error"></p></form></div></section>
+  <section class="panel"><h2>Atas</h2><div id="atasList"></div><h2 style="margin-top:24px">Correspondências</h2><div id="corrList"></div><h2 style="margin-top:24px">Presenças</h2><div id="presList"></div></section>`;
+  const showErr=(id,e)=>el(id).textContent=e?.message||'Não foi possível guardar o registo.';
+  el('ataForm').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('atas').insert({data_ata:el('ataData').value,titulo:el('ataTitulo').value.trim(),local:el('ataLocal').value.trim(),resumo:el('ataResumo').value,conteudo:el('ataConteudo').value});if(error)showErr('ataErr',error);else{await paginaSecretaria();aviso('Ata guardada.');}};
+  el('corrForm').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('correspondencias').insert({data_documento:el('corrData').value,tipo:el('corrTipo').value,referencia:el('corrRef').value,entidade:el('corrEnt').value,assunto:el('corrAssunto').value.trim(),descricao:el('corrDesc').value});if(error)showErr('corrErr',error);else{await paginaSecretaria();aviso('Correspondência guardada.');}};
+  el('presForm').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('presencas').insert({data_presenca:el('presData').value,participante:el('presNome').value.trim(),contacto:el('presContacto').value,estado:el('presEstado').value,observacao:el('presObs').value});if(error)showErr('presErr',error);else{await paginaSecretaria();aviso('Presença registada.');}};
+  el('atasList').innerHTML=atas.error?esc(atas.error.message):tabela(['Data','Título','Local','Resumo'],(atas.data||[]).map(x=>`<tr><td>${esc(x.data_ata)}</td><td>${esc(x.titulo)}</td><td>${esc(x.local)}</td><td>${esc(x.resumo)}</td></tr>`).join(''));
+  el('corrList').innerHTML=corr.error?esc(corr.error.message):tabela(['Data','Tipo','Referência','Entidade','Assunto','Estado'],(corr.data||[]).map(x=>`<tr><td>${esc(x.data_documento)}</td><td>${esc(x.tipo)}</td><td>${esc(x.referencia)}</td><td>${esc(x.entidade)}</td><td>${esc(x.assunto)}</td><td>${esc(x.estado)}</td></tr>`).join(''));
+  el('presList').innerHTML=pres.error?esc(pres.error.message):tabela(['Data','Participante','Contacto','Estado','Observação'],(pres.data||[]).map(x=>`<tr><td>${esc(x.data_presenca)}</td><td>${esc(x.participante)}</td><td>${esc(x.contacto)}</td><td>${esc(x.estado)}</td><td>${esc(x.observacao)}</td></tr>`).join(''));
+}
+
+async function paginaArquivo(){
+  const area=papel()==='tesoureiro'?'financeira':'institucional';
+  const podeEnviar=['secretario','tesoureiro'].includes(papel());
+  el('pageContent').innerHTML=cabecalho('Arquivo documental','Conservação e consulta de documentos institucionais')+`<section class="panel"><div class="panel-head"><h2>Documentos arquivados</h2><small>Armazenamento privado</small></div>${podeEnviar?`<form id="docForm" class="module-form"><div class="form-grid">${campo('Título','docTitulo')}${selectCampo('Categoria','docCategoria',papel()==='secretario'?[['ata','Ata'],['correspondencia','Correspondência'],['relatorio_atividade','Relatório de atividades'],['relatorio_anual','Relatório anual'],['outro','Outro']]:[['relatorio_financeiro','Relatório financeiro'],['comprovativo','Comprovativo'],['outro','Outro']])}${campo('Data do documento','docData','date',hoje())}<label class="field">Ficheiro<input id="docFile" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" required></label></div><label class="field">Descrição<textarea id="docDesc"></textarea></label><button class="primary-action" id="docSave">Adicionar ao arquivo</button><p id="docErr" class="error"></p></form>`:'<p class="notice">Este perfil tem acesso de consulta. O envio de documentos é reservado ao Secretário (institucional) e ao Tesoureiro (financeiro).</p>'}<div id="docList">A carregar documentos…</div></section>`;
+  const r=await db.from('documentos').select('*').order('data_documento',{ascending:false}).limit(300);
+  el('docList').innerHTML=r.error?'<p class="error">'+esc(r.error.message)+'</p>':tabela(['Data','Título','Categoria','Ficheiro','Ação'],(r.data||[]).map(d=>`<tr><td>${esc(d.data_documento)}</td><td>${esc(d.titulo)}</td><td>${esc(d.categoria)}</td><td>${esc(d.nome_ficheiro)}</td><td><button class="table-btn" onclick="siraDownloadDoc(${d.id})">Descarregar</button></td></tr>`).join(''));
+  if(podeEnviar)el('docForm').onsubmit=async e=>{e.preventDefault();const file=el('docFile').files[0];if(!file)return;const allowed=['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','image/jpeg','image/png'];if(!allowed.includes(file.type)){el('docErr').textContent='Formato não permitido. Utilize PDF, Word ou imagem JPG/PNG.';return;}if(file.size>20*1024*1024){el('docErr').textContent='O ficheiro ultrapassa o limite de 20 MB.';return;}const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const path=area+'/'+Date.now()+'-'+safe;el('docSave').disabled=true;const up=await db.storage.from('sira-documentos').upload(path,file,{contentType:file.type,upsert:false});if(up.error){el('docErr').textContent='Falha no envio: '+up.error.message;el('docSave').disabled=false;return;}const payload={titulo:el('docTitulo').value.trim(),categoria:el('docCategoria').value,area,descricao:el('docDesc').value,data_documento:el('docData').value,nome_ficheiro:file.name,caminho_storage:path,tipo_mime:file.type,tamanho_bytes:file.size};const ins=await db.from('documentos').insert(payload);if(ins.error){await db.storage.from('sira-documentos').remove([path]);el('docErr').textContent='Ficheiro enviado, mas não foi possível registar os seus dados: '+ins.error.message;el('docSave').disabled=false;return;}await paginaArquivo();aviso('Documento arquivado com sucesso.');};
+}
+window.siraDownloadDoc=async id=>{const q=await db.from('documentos').select('caminho_storage,nome_ficheiro').eq('id',id).single();if(q.error){aviso(q.error.message,'error');return;}const u=await db.storage.from('sira-documentos').createSignedUrl(q.data.caminho_storage,120);if(u.error){aviso(u.error.message,'error');return;}window.open(u.data.signedUrl,'_blank','noopener');};
+
+async function paginaUtilizadores(){
+  el('pageContent').innerHTML=cabecalho('Utilizadores','Pedidos de acesso e gestão de contas')+`<section class="panel"><div class="panel-head"><h2>Pedidos pendentes</h2><small>Aprovação pelo administrador</small></div><div id="pedidosList">A carregar pedidos…</div></section><section class="panel"><h2>Contas existentes</h2><div class="notice">A gestão de contas existentes continua a utilizar a função administrativa segura já instalada.</div></section>`;
+  const r=await db.rpc('sira_listar_pedidos_acesso');
+  if(r.error){el('pedidosList').innerHTML='<p class="error">'+esc(r.error.message)+'. Confirme se executou a atualização SQL no Supabase.</p>';return;}
+  const pend=(r.data||[]).filter(x=>x.estado==='pendente');
+  el('pedidosList').innerHTML=pend.length?pend.map(x=>`<div class="activity-placeholder" style="align-items:center;justify-content:space-between;gap:12px"><div><strong>${esc(x.email)}</strong><small>Pedido em ${esc(new Date(x.solicitado_em).toLocaleString('pt-PT'))}</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="table-btn" onclick="siraAprovar(${x.pedido_id})">Aprovar</button><button class="table-btn" onclick="siraRejeitar(${x.pedido_id})">Rejeitar</button></div></div>`).join(''):'<p class="notice">Não existem pedidos pendentes.</p>';
+}
+window.siraAprovar=async id=>{const nome=prompt('Nome completo do utilizador:');if(!nome||!nome.trim())return;const papelEscolhido=prompt('Perfil: conselheiro, secretario ou tesoureiro','secretario');if(!['conselheiro','secretario','tesoureiro'].includes(papelEscolhido||'')){alert('Perfil inválido.');return;}const r=await db.rpc('sira_aprovar_pedido_acesso',{p_pedido_id:id,p_nome:nome.trim(),p_papel:papelEscolhido});if(r.error){aviso(r.error.message,'error');return;}await paginaUtilizadores();aviso('Conta aprovada. O utilizador já pode entrar com a sua palavra-passe.');};
+window.siraRejeitar=async id=>{if(!confirm('Rejeitar este pedido de acesso?'))return;const r=await db.rpc('sira_rejeitar_pedido_acesso',{p_pedido_id:id,p_observacao:'Pedido rejeitado pelo administrador.'});if(r.error){aviso(r.error.message,'error');return;}await paginaUtilizadores();aviso('Pedido rejeitado.');};
+
+async function paginaDefinicoes(){
+  el('pageContent').innerHTML=cabecalho('Definições','Informações institucionais e parâmetros gerais')+`<section class="panel"><h2>Identificação da organização</h2><form id="settingsForm" class="module-form"><div class="form-grid">${campo('Nome da organização','cfgNome','text','',false)}${campo('Sigla','cfgSigla','text','SIRA',false)}${campo('E-mail institucional','cfgEmail','email','',false)}${campo('Contacto institucional','cfgContacto','text','',false)}</div><label class="field">Morada/Localização<textarea id="cfgMorada"></textarea></label><button class="primary-action">Guardar definições</button><p id="cfgErr" class="error"></p></form></section>`;
+  const r=await db.from('configuracoes').select('chave,valor');if(r.error){el('cfgErr').textContent='Não foi possível carregar: '+r.error.message;return;}const vals=Object.fromEntries((r.data||[]).map(x=>[x.chave,x.valor]));el('cfgNome').value=vals.nome_organizacao||'';el('cfgSigla').value=vals.sigla||'SIRA';el('cfgEmail').value=vals.email_institucional||'';el('cfgContacto').value=vals.contacto||'';el('cfgMorada').value=vals.morada||'';
+  el('settingsForm').onsubmit=async e=>{e.preventDefault();const pairs={nome_organizacao:el('cfgNome').value.trim(),sigla:el('cfgSigla').value.trim(),email_institucional:el('cfgEmail').value.trim(),contacto:el('cfgContacto').value.trim(),morada:el('cfgMorada').value.trim()};for(const [chave,valor] of Object.entries(pairs)){const q=await db.from('configuracoes').upsert({chave,valor,atualizado_por:(await db.auth.getUser()).data.user.id,atualizado_em:new Date().toISOString()});if(q.error){el('cfgErr').textContent=q.error.message;return;}}aviso('Definições guardadas.');};
+}
+
+let siraRelatorioDados=null;
+async function paginaRelatorios(){
+  el('pageContent').innerHTML=cabecalho('Relatórios','Relatórios completos por período, com exportação')+`<section class="panel"><form id="relForm" class="compact-form"><label class="field">Data inicial<input id="relIni" type="date" value="${new Date(new Date().getFullYear(),0,1).toISOString().slice(0,10)}" required></label><label class="field">Data final<input id="relFim" type="date" value="${hoje()}" required></label><button class="primary-action">Gerar relatório</button></form><div id="relExports" style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0" hidden><button type="button" class="secondary-btn" id="exportWord">Descarregar Word (.docx)</button><button type="button" class="secondary-btn" id="exportPdf">Descarregar PDF</button></div><div id="relResultado" class="report-result">Escolha o período e gere o relatório.</div></section>`;
+  el('relForm').onsubmit=async e=>{e.preventDefault();const inicio=el('relIni').value,fim=el('relFim').value;if(inicio>fim){aviso('A data inicial não pode ser posterior à data final.','error');return;}const out=el('relResultado');out.textContent='A recolher os dados autorizados…';
+    const [a,atas,corr,pres,docs]=await Promise.all([
+      db.from('atividades').select('*').gte('data_atividade',inicio).lte('data_atividade',fim).order('data_atividade'),
+      db.from('atas').select('*').gte('data_ata',inicio).lte('data_ata',fim).order('data_ata'),
+      db.from('correspondencias').select('*').gte('data_documento',inicio).lte('data_documento',fim).order('data_documento'),
+      db.from('presencas').select('*').gte('data_presenca',inicio).lte('data_presenca',fim).order('data_presenca'),
+      db.from('documentos').select('titulo,categoria,data_documento,nome_ficheiro,area').gte('data_documento',inicio).lte('data_documento',fim).order('data_documento')
+    ]);
+    const d={inicio,fim,atividades:a.data||[],atas:atas.data||[],correspondencias:corr.data||[],presencas:pres.data||[],documentos:docs.data||[],erros:[a,atas,corr,pres,docs].filter(x=>x.error).map(x=>x.error.message),financeiro:null};
+    if(['tesoureiro','conselheiro','secretario'].includes(papel())){const f=await db.rpc('resumo_financeiro',{p_inicio:inicio,p_fim:fim});if(!f.error)d.financeiro=f.data;else d.erros.push('Resumo financeiro: '+f.error.message);}
+    if(papel()==='tesoureiro'){const m=await db.from('movimentos').select('data,valor,forma_pagamento,descricao,estado,categoria_id').gte('data',inicio).lte('data',fim).order('data');d.movimentos=m.data||[];if(m.error)d.erros.push(m.error.message);}
+    siraRelatorioDados=d;let h=`<h2>Relatório institucional</h2><p><strong>Período:</strong> ${esc(inicio)} a ${esc(fim)}</p><h3>Atividades (${d.atividades.length})</h3>`+tabela(['Data','Tipo','Título','Local','Participantes','Estado'],d.atividades.map(x=>`<tr><td>${esc(x.data_atividade)}</td><td>${esc(x.tipo)}</td><td>${esc(x.titulo)}</td><td>${esc(x.local)}</td><td>${esc(x.participantes??'—')}</td><td>${esc(x.estado)}</td></tr>`).join(''));
+    h+=`<h3>Atas (${d.atas.length})</h3>`+tabela(['Data','Título','Local','Resumo'],d.atas.map(x=>`<tr><td>${esc(x.data_ata)}</td><td>${esc(x.titulo)}</td><td>${esc(x.local)}</td><td>${esc(x.resumo)}</td></tr>`).join(''));
+    h+=`<h3>Correspondências (${d.correspondencias.length})</h3>`+tabela(['Data','Tipo','Referência','Entidade','Assunto','Estado'],d.correspondencias.map(x=>`<tr><td>${esc(x.data_documento)}</td><td>${esc(x.tipo)}</td><td>${esc(x.referencia)}</td><td>${esc(x.entidade)}</td><td>${esc(x.assunto)}</td><td>${esc(x.estado)}</td></tr>`).join(''));
+    h+=`<h3>Presenças (${d.presencas.length})</h3>`+tabela(['Data','Participante','Contacto','Estado'],d.presencas.map(x=>`<tr><td>${esc(x.data_presenca)}</td><td>${esc(x.participante)}</td><td>${esc(x.contacto)}</td><td>${esc(x.estado)}</td></tr>`).join(''));
+    h+=`<h3>Documentos arquivados (${d.documentos.length})</h3>`+tabela(['Data','Título','Categoria','Ficheiro'],d.documentos.map(x=>`<tr><td>${esc(x.data_documento)}</td><td>${esc(x.titulo)}</td><td>${esc(x.categoria)}</td><td>${esc(x.nome_ficheiro)}</td></tr>`).join(''));
+    if(d.financeiro)h+='<h3>Resumo financeiro autorizado</h3><pre class="json-result">'+esc(JSON.stringify(d.financeiro,null,2))+'</pre>';
+    if(d.movimentos)h+='<h3>Movimentos financeiros detalhados</h3>'+tabela(['Data','Descrição','Valor','Pagamento','Estado'],d.movimentos.map(x=>`<tr><td>${esc(x.data)}</td><td>${esc(x.descricao)}</td><td>${fmtValor(x.valor)}</td><td>${esc(x.forma_pagamento)}</td><td>${esc(x.estado)}</td></tr>`).join(''));
+    if(d.erros.length)h+='<p class="notice">Algumas secções não puderam ser consultadas pelas permissões atuais: '+esc(d.erros.join(' | '))+'</p>';
+    out.innerHTML=h;el('relExports').hidden=false;el('exportWord').onclick=()=>siraExportWord(d);el('exportPdf').onclick=()=>siraExportPdf(d);
+  };
+}
+function siraExportPdf(d){const win=window.open('','_blank');if(!win){aviso('Permita janelas pop-up para gerar o PDF.','error');return;}const html=el('relResultado').innerHTML;win.document.write('<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Relatório SIRA</title><style>body{font:12px Arial;padding:28px;color:#172b3d}h2,h3{margin-top:24px;color:#173b5c}table{width:100%;border-collapse:collapse;margin:10px 0 22px}th,td{border:1px solid #ccd5dd;padding:7px;text-align:left}th{background:#edf2f6}pre{white-space:pre-wrap}</style></head><body><h1>SIRA — Relatório institucional</h1>'+html+'</body></html>');win.document.close();win.focus();setTimeout(()=>win.print(),500);}
+async function siraExportWord(d){
+  if(!window.docx){aviso('A biblioteca Word ainda está a carregar. Atualize a página e tente novamente.','error');return;}
+  const {Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,HeadingLevel,WidthType}=window.docx;
+  const children=[new Paragraph({text:'SIRA — Relatório institucional',heading:HeadingLevel.TITLE}),new Paragraph({text:`Período: ${d.inicio} a ${d.fim}`})];
+  const addSection=(title,headers,rows)=>{children.push(new Paragraph({text:title,heading:HeadingLevel.HEADING_1}));const all=[headers,...rows];children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:all.map(row=>new TableRow({children:row.map(v=>new TableCell({children:[new Paragraph(String(v??'—'))]}))}))}));};
+  addSection('Atividades',['Data','Tipo','Título','Local','Participantes','Estado'],d.atividades.map(x=>[x.data_atividade,x.tipo,x.titulo,x.local,x.participantes,x.estado]));
+  addSection('Atas',['Data','Título','Local','Resumo'],d.atas.map(x=>[x.data_ata,x.titulo,x.local,x.resumo]));
+  addSection('Correspondências',['Data','Tipo','Referência','Entidade','Assunto','Estado'],d.correspondencias.map(x=>[x.data_documento,x.tipo,x.referencia,x.entidade,x.assunto,x.estado]));
+  addSection('Presenças',['Data','Participante','Contacto','Estado'],d.presencas.map(x=>[x.data_presenca,x.participante,x.contacto,x.estado]));
+  addSection('Documentos arquivados',['Data','Título','Categoria','Ficheiro'],d.documentos.map(x=>[x.data_documento,x.titulo,x.categoria,x.nome_ficheiro]));
+  if(d.financeiro)children.push(new Paragraph({text:'Resumo financeiro autorizado',heading:HeadingLevel.HEADING_1}),new Paragraph(JSON.stringify(d.financeiro)));
+  if(d.movimentos)addSection('Movimentos financeiros',['Data','Descrição','Valor','Pagamento','Estado'],d.movimentos.map(x=>[x.data,x.descricao,fmtValor(x.valor),x.forma_pagamento,x.estado]));
+  const blob=await Packer.toBlob(new Document({sections:[{children}]}));const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`SIRA-relatorio-${d.inicio}-${d.fim}.docx`;a.click();URL.revokeObjectURL(url);
+}
+
+// Registo público: o trigger SQL cria o pedido pendente ao criar a conta Auth.
+el('signupForm')?.addEventListener('submit',async e=>{e.preventDefault();const email=el('signupEmail').value.trim(),password=el('signupPassword').value,confirm=el('signupConfirm').value;const out=el('signupResult');out.textContent='';if(password.length<8){out.textContent='A palavra-passe deve ter pelo menos 8 caracteres.';return;}if(password!==confirm){out.textContent='As palavras-passe não coincidem.';return;}el('signupButton').disabled=true;el('signupButton').textContent='A enviar pedido…';const r=await db.auth.signUp({email,password});el('signupButton').disabled=false;el('signupButton').textContent='Solicitar criação de conta';if(r.error){out.textContent='Não foi possível criar o pedido: '+r.error.message;return;}if(r.data.session)await db.auth.signOut();el('signupForm').reset();out.textContent='Pedido criado. Aguarde a aprovação do Administrador. Se a confirmação de e-mail estiver ativa no sistema, confirme também o seu endereço.';});
+
+if(db)mostrar();
 </script>
 </body>
 </html>
