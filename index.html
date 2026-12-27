@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIRA</title>
+<style>
+:root{color-scheme:light dark;--fundo:#eef1f4;--folha:#fff;--texto:#17222e;--suave:#566474;--marca:#1f4e6b;--linha:#c9d2db;--erro:#a4262c}
+@media (prefers-color-scheme:dark){:root{--fundo:#111920;--folha:#1a242e;--texto:#e8edf2;--suave:#a5b2bf;--marca:#3a7ca5;--linha:#344352;--erro:#ff9a9e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font:17px/1.5 system-ui,sans-serif}
+header{background:var(--marca);color:#fff;padding:28px 20px}
+h1{margin:0;font-size:2rem}
+header p{margin:4px 0 0}
+main{max-width:420px;margin:20px auto;padding:0 16px}
+section{background:var(--folha);border:1px solid var(--linha);border-radius:8px;padding:20px}
+label{display:block;margin-bottom:14px;font-weight:600}
+input,button{width:100%;font:inherit;padding:12px;border-radius:6px}
+input{margin-top:4px;border:1px solid var(--linha);background:var(--folha);color:var(--texto)}
+button{border:0;background:var(--marca);color:#fff;font-weight:600}
+button:disabled{opacity:.6}
+ul{padding:0;list-style:none}
+li{padding:10px 0;border-bottom:1px solid var(--linha)}
+small{color:var(--suave)}
+#aviso{color:var(--erro);min-height:1.5em}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>SIRA</h1>
+  <p>Sistema Integrado de Registo e Administração</p>
+</header>
+<main>
+  <section id="entrada">
+    <form id="formulario">
+      <label>Email<input id="email" type="email" autocomplete="username" required></label>
+      <label>Palavra-passe<input id="senha" type="password" autocomplete="current-password" required></label>
+      <button id="entrar">Entrar</button>
+    </form>
+    <p id="aviso" role="alert"></p>
+  </section>
+  <section id="painel" hidden>
+    <h2 id="saudacao"></h2>
+    <p id="papel"></p>
+    <ul id="menu"></ul>
+    <p><small>Os módulos serão ativados nos próximos passos.</small></p>
+    <button id="sair">Terminar sessão</button>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+const el = id => document.getElementById(id);
+
+const menus = {
+  administrador: ['Utilizadores e permissões', 'Definições'],
+  conselheiro: ['Atividades', 'Finanças (consulta)', 'Relatórios', 'Histórico'],
+  secretario: ['Atividades', 'Totais financeiros', 'Relatórios'],
+  tesoureiro: ['Receitas e despesas', 'Atividades (consulta)', 'Relatórios']
+};
+
+if (!window.supabase) {
+  el('aviso').textContent = 'Sem ligação. Verifique a internet e atualize a página.';
+  el('entrar').disabled = true;
+} else {
+  const db = window.supabase.createClient(
+    'https://xzioxmbrhmubnlsoyntz.supabase.co',
+    'sb_publishable_GIEyowi4NkXHFxYNTG3uKA_hlBuYPc4'
+  );
+
+  async function mostrar() {
+    const { data: { session } } = await db.auth.getSession();
+    el('entrada').hidden = !!session;
+    el('painel').hidden = true;
+    if (!session) return;
+
+    const { data: perfil, error } = await db.from('perfis')
+      .select('nome, papel, ativo')
+      .eq('id', session.user.id)
+      .single();
+
+    if (error || !perfil.ativo) {
+      await db.auth.signOut();
+      el('entrada').hidden = false;
+      el('aviso').textContent = 'Não foi possível abrir o seu perfil. Fale com o Administrador.';
+      return;
+    }
+
+    el('saudacao').textContent = 'Olá, ' + perfil.nome;
+    el('papel').textContent = 'Perfil: ' + perfil.papel;
+    el('menu').replaceChildren(...menus[perfil.papel].map(nome => {
+      const li = document.createElement('li');
+      li.textContent = nome;
+      return li;
+    }));
+    el('painel').hidden = false;
+  }
+
+  el('formulario').addEventListener('submit', async evento => {
+    evento.preventDefault();
+    el('aviso').textContent = '';
+    el('entrar').disabled = true;
+    const { error } = await db.auth.signInWithPassword({
+      email: el('email').value.trim(),
+      password: el('senha').value
+    });
+    el('entrar').disabled = false;
+    if (error) {
+      el('aviso').textContent = 'Não foi possível entrar. Confirme o email, a palavra-passe e a internet.';
+      return;
+    }
+    el('senha').value = '';
+    mostrar();
+  });
+
+  el('sair').addEventListener('click', async () => {
+    await db.auth.signOut();
+    mostrar();
+  });
+
+  mostrar();
+}
+</script>
+</body>
+</html>
