@@ -15,14 +15,15 @@ header p{margin:4px 0 0}
 main{max-width:420px;margin:20px auto;padding:0 16px}
 section{background:var(--folha);border:1px solid var(--linha);border-radius:8px;padding:20px}
 label{display:block;margin-bottom:14px;font-weight:600}
-input,button{width:100%;font:inherit;padding:12px;border-radius:6px}
-input{margin-top:4px;border:1px solid var(--linha);background:var(--folha);color:var(--texto)}
+input,select,button{width:100%;font:inherit;padding:12px;border-radius:6px}
+input,select{margin-top:4px;border:1px solid var(--linha);background:var(--folha);color:var(--texto)}
 button{border:0;background:var(--marca);color:#fff;font-weight:600}
 button:disabled{opacity:.6}
 ul{padding:0;list-style:none}
 li{padding:10px 0;border-bottom:1px solid var(--linha)}
 small{color:var(--suave)}
 #aviso{color:var(--erro);min-height:1.5em}
+#gestao{margin-top:16px}
 [hidden]{display:none}
 </style>
 </head>
@@ -47,6 +48,25 @@ small{color:var(--suave)}
     <p><small>Os módulos serão ativados nos próximos passos.</small></p>
     <button id="sair">Terminar sessão</button>
   </section>
+  <section id="gestao" hidden>
+    <h2>Criar conta</h2>
+    <form id="nova">
+      <label>Nome<input id="nNome" required></label>
+      <label>Email<input id="nEmail" type="email" autocomplete="off" required></label>
+      <label>Palavra-passe inicial (mínimo 8)<input id="nSenha" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>Perfil<select id="nPapel" required>
+        <option value="">Escolha o perfil</option>
+        <option value="conselheiro">Conselheiro</option>
+        <option value="secretario">Secretário</option>
+        <option value="tesoureiro">Tesoureiro</option>
+        <option value="administrador">Administrador</option>
+      </select></label>
+      <button id="criar">Criar conta</button>
+    </form>
+    <p id="resultado" role="status"></p>
+    <h2>Contas existentes</h2>
+    <ul id="contas"></ul>
+  </section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -69,10 +89,44 @@ if (!window.supabase) {
     'sb_publishable_GIEyowi4NkXHFxYNTG3uKA_hlBuYPc4'
   );
 
+  async function chamar(corpo) {
+    const { data, error } = await db.functions.invoke('utilizadores', { body: corpo });
+    if (!error) return data;
+    const detalhe = await error.context?.json?.().catch(() => null);
+    return { erro: detalhe?.erro || detalhe?.message || 'Não foi possível contactar a função. Verifique a internet.' };
+  }
+
+  async function listar() {
+    const r = await chamar({ acao: 'listar' });
+    const linhas = r.erro ? [r.erro] : r.lista.map(c => c.nome + ' (' + c.papel + (c.ativo ? ')' : ', inativa)'));
+    el('contas').replaceChildren(...linhas.map(texto => {
+      const li = document.createElement('li');
+      li.textContent = texto;
+      return li;
+    }));
+  }
+
+  el('nova').addEventListener('submit', async evento => {
+    evento.preventDefault();
+    el('criar').disabled = true;
+    el('resultado').textContent = 'A criar…';
+    const r = await chamar({
+      acao: 'criar',
+      nome: el('nNome').value.trim(),
+      email: el('nEmail').value.trim(),
+      senha: el('nSenha').value,
+      papel: el('nPapel').value
+    });
+    el('criar').disabled = false;
+    el('resultado').textContent = r.erro || 'Conta criada.';
+    if (!r.erro) { el('nova').reset(); listar(); }
+  });
+
   async function mostrar() {
     const { data: { session } } = await db.auth.getSession();
     el('entrada').hidden = !!session;
     el('painel').hidden = true;
+    el('gestao').hidden = true;
     if (!session) return;
 
     const { data: perfil, error } = await db.from('perfis')
@@ -95,6 +149,11 @@ if (!window.supabase) {
       return li;
     }));
     el('painel').hidden = false;
+    el('resultado').textContent = '';
+    if (perfil.papel === 'administrador') {
+      el('gestao').hidden = false;
+      listar();
+    }
   }
 
   el('formulario').addEventListener('submit', async evento => {
